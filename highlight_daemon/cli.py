@@ -142,6 +142,7 @@ def cmd_stop(args: argparse.Namespace) -> int:
 def cmd_start(args: argparse.Namespace) -> int:
     from .daemon import HighlightDaemon
     from .pidfile import PidFile
+    from .plugins.hotkeys import HotkeyError
 
     config = load_config(args.config)
     setup_logging(
@@ -174,6 +175,17 @@ def cmd_start(args: argparse.Namespace) -> int:
 
     try:
         daemon.run()
+    except HotkeyError as exc:
+        print(f"\nNão foi possível iniciar a captura de hotkeys:\n  {exc}\n", file=sys.stderr)
+        print(
+            "Soluções:\n"
+            "  • evdev (recomendado): entre no grupo 'input' e reentre na sessão:\n"
+            "        sudo usermod -aG input \"$USER\"\n"
+            "        newgrp input        # ativa o grupo no shell atual (ou faça logout/login)\n"
+            "  • pynput (X11): pip install -e \".[x11]\"",
+            file=sys.stderr,
+        )
+        return 1
     finally:
         pid_file.release()
     return 0

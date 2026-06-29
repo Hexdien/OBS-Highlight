@@ -47,6 +47,7 @@ class OBSClient:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._lock = threading.RLock()
+        self._waiting_logged = False  # evita repetir "aguardando OBS" a cada retry
 
     # -- ciclo de vida ----------------------------------------------------
 
@@ -162,13 +163,25 @@ class OBSClient:
             )
             events.callback.register(self._on_record_state_changed)
         except Exception as exc:  # noqa: BLE001
-            logger.debug("Tentativa de conexão com o OBS falhou: %s", exc)
+            if not self._waiting_logged:
+                logger.warning(
+                    "OBS indisponível em %s:%s (%s). Aguardando... "
+                    "(reconectando a cada %.0fs)",
+                    self._cfg.host,
+                    self._cfg.port,
+                    type(exc).__name__,
+                    self._cfg.reconnect_interval,
+                )
+                self._waiting_logged = True
+            else:
+                logger.debug("Tentativa de conexão com o OBS falhou: %s", exc)
             return
 
         with self._lock:
             self._req = req
             self._events = events
         self._connected.set()
+        self._waiting_logged = False
         logger.info("Conectado ao OBS WebSocket em %s:%s", self._cfg.host, self._cfg.port)
         self._bus.emit(EventType.OBS_CONNECTED)
 

@@ -66,11 +66,8 @@ class HighlightDaemon:
         self._obs.start()
         try:
             self._hotkeys.start()
-        except HotkeyError:
-            logger.exception(
-                "Não foi possível iniciar a captura de hotkeys. "
-                "Verifique permissões (grupo 'input') ou instale '.[x11]'."
-            )
+        except HotkeyError as exc:
+            logger.error("Falha ao iniciar captura de hotkeys: %s", exc)
             self._obs.stop()
             raise
 

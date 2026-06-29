@@ -33,8 +33,71 @@ __all__ = [
 # Variáveis de ambiente que sobrescrevem valores do arquivo.
 ENV_CONFIG_PATH = "HIGHLIGHT_DAEMON_CONFIG"
 ENV_OBS_PASSWORD = "HIGHLIGHT_DAEMON_OBS_PASSWORD"
+ENV_DOTENV_PATH = "HIGHLIGHT_DAEMON_ENV"  # caminho explícito de um arquivo .env
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _parse_dotenv(text: str) -> dict[str, str]:
+    """Parser mínimo de arquivos .env (KEY=VALUE).
+
+    Suporta: linhas em branco, comentários ``#``, prefixo ``export`` e valores
+    entre aspas simples ou duplas. Não faz interpolação de variáveis.
+    """
+    result: dict[str, str] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].lstrip()
+        if "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key:
+            result[key] = value
+    return result
+
+
+def _load_dotenv() -> None:
+    """Carrega arquivos .env no ambiente do processo (sem sobrescrever o já definido).
+
+    Permite que segredos (ex.: a senha do OBS) funcionem independentemente de como
+    o programa é iniciado — terminal, wofi, systemd, etc. Variáveis já presentes
+    em ``os.environ`` têm prioridade sobre o .env.
+
+    Ordem de busca (todos os encontrados são lidos; o primeiro vence por chave):
+        1. ``$HIGHLIGHT_DAEMON_ENV`` (caminho explícito)
+        2. ``./.env`` (diretório de trabalho)
+        3. ``~/.config/highlight-daemon/.env``
+        4. ``<repo>/.env``
+    """
+    candidates: list[Path] = []
+    if explicit := os.environ.get(ENV_DOTENV_PATH):
+        candidates.append(Path(explicit).expanduser())
+    candidates.append(Path.cwd() / ".env")
+    candidates.append(Path.home() / ".config" / "highlight-daemon" / ".env")
+    candidates.append(_PACKAGE_ROOT / ".env")
+
+    seen: set[Path] = set()
+    for candidate in candidates:
+        try:
+            resolved = candidate.resolve()
+        except OSError:
+            continue
+        if resolved in seen or not candidate.is_file():
+            continue
+        seen.add(resolved)
+        try:
+            values = _parse_dotenv(candidate.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        for key, value in values.items():
+            os.environ.setdefault(key, value)
 
 
 class ConfigError(Exception):
@@ -157,6 +220,7 @@ def load_config(path: str | os.PathLike[str] | None = None) -> Config:
     Raises:
         ConfigError: se o arquivo for inválido.
     """
+    _load_dotenv()
     config_path = find_config_path(path)
     try:
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}

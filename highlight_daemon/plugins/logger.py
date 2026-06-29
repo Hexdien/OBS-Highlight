@@ -62,9 +62,11 @@ def setup_logging(
         console_handler.setLevel(numeric_level)
         root.addHandler(console_handler)
 
-    # Silencia libs muito verbosas.
-    logging.getLogger("websocket").setLevel(logging.WARNING)
-    logging.getLogger("obsws_python").setLevel(logging.WARNING)
+    # Silencia libs muito verbosas. O obsws_python registra um traceback
+    # completo a cada tentativa de conexão recusada (OBS fechado); como a
+    # reconexão é tratada por nós, suprimimos esse ruído.
+    logging.getLogger("websocket").setLevel(logging.CRITICAL)
+    logging.getLogger("obsws_python").setLevel(logging.CRITICAL)
 
     _CONFIGURED = True
     return log_path

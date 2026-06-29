@@ -15,6 +15,7 @@ htmlcov/
 
 # Configuração local com segredos
 config/config.yaml
+.env
 
 # Saídas e logs em runtime
 outputs/*

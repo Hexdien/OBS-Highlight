@@ -201,9 +201,28 @@ output:
   formats: ["json", "csv", "md"]
 ```
 
-> **Senha sem versionar:** prefira exportar `HIGHLIGHT_DAEMON_OBS_PASSWORD`
-> a escrever a senha no arquivo. O arquivo `config/config.yaml` já está no
-> `.gitignore`.
+### Senha do OBS (`.env`)
+
+A senha pode ser definida de três formas (em ordem de prioridade):
+
+1. **Variável de ambiente** exportada no shell (`HIGHLIGHT_DAEMON_OBS_PASSWORD`).
+2. **Arquivo `.env`** na raiz do projeto — **recomendado**.
+3. Campo `obs.password` no `config/config.yaml`.
+
+> ⚠️ Um `export` no terminal **só vale para aquele shell** — ele *não* é herdado
+> por lançadores como o **wofi** nem pelo **systemd**. Por isso a forma robusta é
+> o arquivo `.env`, que o daemon carrega automaticamente seja qual for a maneira
+> de iniciá-lo.
+
+```bash
+cp .env.example .env
+$EDITOR .env            # preencha HIGHLIGHT_DAEMON_OBS_PASSWORD=sua-senha
+chmod 600 .env          # opcional
+```
+
+O daemon procura o `.env` em: `$HIGHLIGHT_DAEMON_ENV` → `./.env` → 
+`~/.config/highlight-daemon/.env` → `<repo>/.env`. Tanto `.env` quanto
+`config/config.yaml` já estão no `.gitignore`.
 
 ## Uso (CLI)
 
