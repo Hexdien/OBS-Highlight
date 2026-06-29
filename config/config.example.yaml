@@ -1,0 +1,101 @@
+# ============================================================================
+# Highlight Daemon — arquivo de configuração de exemplo
+# ----------------------------------------------------------------------------
+# Copie este arquivo para `config/config.yaml` e ajuste conforme necessário:
+#     cp config/config.example.yaml config/config.yaml
+#
+# Ordem de busca do arquivo de config em runtime:
+#   1. Caminho passado via --config
+#   2. $HIGHLIGHT_DAEMON_CONFIG
+#   3. ./config/config.yaml
+#   4. ~/.config/highlight-daemon/config.yaml
+#   5. config/config.example.yaml (fallback somente-leitura)
+# ============================================================================
+
+# --- Conexão com o OBS WebSocket (Ferramentas > Configurações do WebSocket) ---
+obs:
+  host: "localhost"
+  port: 4455
+  # Deixe vazio se a autenticação estiver desabilitada no OBS.
+  # Dica: use a variável de ambiente HIGHLIGHT_DAEMON_OBS_PASSWORD para não
+  # versionar a senha em texto puro.
+  password: ""
+  # Tempo (s) entre tentativas de reconexão quando o OBS está indisponível.
+  reconnect_interval: 3.0
+  # Timeout (s) das requisições ao OBS.
+  request_timeout: 5.0
+
+# --- Captura de hotkeys globais ---
+hotkeys:
+  # Backend: "auto" | "evdev" | "pynput"
+  #   evdev   -> recomendado no Linux (funciona em Wayland e em jogos fullscreen,
+  #              requer acesso de leitura a /dev/input/* — veja o README).
+  #   pynput  -> alternativa para sessões X11 (pip install ".[x11]").
+  #   auto    -> tenta evdev e cai para pynput automaticamente.
+  backend: "auto"
+  # Mapa de teclas -> tipo de marcador. Os tipos devem existir em `markers.types`.
+  bindings:
+    F9: "highlight"
+    F10: "funny"
+    F11: "bug"
+    F12: "short"
+
+# --- Tipos de marcadores ---
+# Cada chave é um identificador usado em hotkeys.bindings.
+markers:
+  types:
+    highlight:
+      label: "Highlight"
+      emoji: "⭐"
+    funny:
+      label: "Funny"
+      emoji: "😂"
+    bug:
+      label: "Bug"
+      emoji: "🐞"
+    short:
+      label: "Short"
+      emoji: "🔥"
+
+# --- Notificação visual (overlay) ---
+overlay:
+  # Backend: "auto" | "notify" | "tk" | "none"
+  #   notify -> usa notify-send (libnotify); compatível com Wayland/GNOME/KDE.
+  #   tk     -> janela própria sempre-no-topo (melhor no X11/XWayland).
+  #   none   -> sem overlay (apenas log).
+  #   auto   -> escolhe o melhor backend disponível.
+  backend: "auto"
+  # Duração da notificação em milissegundos (~1 segundo).
+  duration_ms: 1000
+  # Posição para o backend "tk": top-left | top-right | bottom-left | bottom-right
+  position: "top-right"
+  # Template da mensagem. Placeholders: {emoji} {label}
+  message: "{emoji} {label} salvo"
+
+# --- Saída / arquivos gerados ---
+output:
+  # Diretório onde os arquivos auxiliares são gravados.
+  #   "alongside" -> ao lado do arquivo de vídeo gravado pelo OBS.
+  #   <caminho>   -> diretório fixo (ex.: "outputs" ou "/home/user/highlights").
+  directory: "alongside"
+  # Formatos auxiliares a gerar ao final da gravação.
+  formats: ["json", "csv", "md"]
+  # Padrão de nome dos arquivos auxiliares. Placeholders: {stem} {date} {time}
+  # {stem} = nome do vídeo sem extensão (ex.: Gameplay_023).
+  filename_pattern: "{stem}"
+
+# --- Logging ---
+logging:
+  # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  level: "INFO"
+  directory: "logs"
+  # Rotaciona o arquivo de log ao atingir este tamanho.
+  max_bytes: 5242880   # 5 MiB
+  backup_count: 5
+  # Também escreve logs no console.
+  console: true
+
+# --- Daemon ---
+daemon:
+  # Arquivo de PID usado por `status` e `stop`.
+  pid_file: "logs/highlight-daemon.pid"

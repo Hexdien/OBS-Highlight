@@ -1,0 +1,9 @@
+# Dependências de runtime do Highlight Daemon.
+# Para um setup completo de desenvolvimento, prefira:  pip install -e ".[dev,x11]"
+
+obsws-python>=1.6      # Cliente oficial do protocolo OBS WebSocket v5
+PyYAML>=6.0            # Leitura do arquivo de configuração
+evdev>=1.7             # Captura de hotkeys globais (funciona em Wayland e X11)
+
+# Opcional (backend X11 alternativo para hotkeys/overlay):
+# pynput>=1.7
